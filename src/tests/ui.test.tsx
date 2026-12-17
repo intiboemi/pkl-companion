@@ -1,0 +1,67 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '../db/db'
+import { saveSettings } from '../db/repo'
+import { App } from '../App'
+import { ActivityForm } from '../features/activities/ActivityForm'
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  window.location.hash = '#/'
+})
+
+describe('wizard + app', () => {
+  it('shows wizard first, skip leads to dashboard with real zero stats', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /lewati/i }))
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(await screen.findByText('Belum ada data')).toBeInTheDocument()
+    expect((await db.app_settings.get('main'))?.setupDone).toBe(true)
+  })
+})
+
+describe('activity CRUD via UI', () => {
+  it('create -> shows in list -> duplicate -> delete (confirm) -> gone', async () => {
+    await saveSettings({ setupDone: true })
+    window.location.hash = '#/aktivitas'
+    render(<App />)
+    const user = userEvent.setup()
+    await user.click((await screen.findAllByRole('button', { name: /tambah/i }))[0])
+    await user.type(await screen.findByLabelText(/judul aktivitas/i), 'Install Node')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByText('Install Node')).toBeInTheDocument()
+    expect(await db.activities.count()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: /duplikat install node/i }))
+    await waitFor(async () => expect(await db.activities.count()).toBe(2))
+
+    await user.click(screen.getAllByRole('button', { name: /hapus install node/i })[0])
+    await user.click(await screen.findByRole('button', { name: 'Hapus' }))
+    await waitFor(async () => expect((await db.activities.filter((a) => !a.deletedAt).count())).toBe(1))
+    expect(await db.deletion_tombstones.count()).toBe(1)
+  })
+
+  it('rejects end time before start time', async () => {
+    render(<ActivityForm onDone={() => {}} />)
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText(/judul aktivitas/i), 'X')
+    await user.type(screen.getByLabelText('Jam mulai'), '10:00')
+    await user.type(screen.getByLabelText('Jam selesai'), '09:00')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/jam selesai/i)
+    expect(await db.activities.count()).toBe(0)
+  })
+
+  it('renders HTML in user text as plain text', async () => {
+    await saveSettings({ setupDone: true })
+    window.location.hash = '#/aktivitas'
+    render(<App />)
+    const user = userEvent.setup()
+    await user.click((await screen.findAllByRole('button', { name: /tambah/i }))[0])
+    await user.type(await screen.findByLabelText(/judul aktivitas/i), '<img src=x onerror=alert(1)>')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+    expect(document.querySelector('img[src="x"]')).toBeNull()
+  })
+})

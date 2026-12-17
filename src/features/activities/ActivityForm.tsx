@@ -1,0 +1,73 @@
+import { useState } from 'react'
+import { ACTIVITY_STATUSES, CATEGORIES, type Activity } from '../../db/models'
+import { create, update } from '../../db/repo'
+import { Err, Field, Select, errMsg } from '../../components/ui'
+import { useSettings } from '../../hooks'
+import { today } from '../../lib/weeks'
+
+const parseTech = (s: string) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))]
+
+export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?: Activity; defaultDate?: string; quick?: boolean; onDone: () => void }) {
+  const settings = useSettings()
+  const [f, setF] = useState(() => ({
+    date: initial?.date ?? defaultDate ?? today(settings?.timezone),
+    title: initial?.title ?? '',
+    description: initial?.description ?? '',
+    category: initial?.category ?? 'Development',
+    startTime: initial?.startTime ?? '',
+    endTime: initial?.endTime ?? '',
+    tech: initial?.technologies.join(', ') ?? '',
+    result: initial?.result ?? '',
+    problems: initial?.problems ?? '',
+    solutions: initial?.solutions ?? '',
+    status: initial?.status ?? 'Completed',
+  }))
+  const [more, setMore] = useState(!quick)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }))
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErr('')
+    if (f.startTime && f.endTime && f.endTime < f.startTime) return setErr('Jam selesai harus setelah jam mulai.')
+    setBusy(true)
+    try {
+      const { tech, ...rest } = f
+      const data = { ...rest, technologies: parseTech(tech), category: f.category as Activity['category'], status: f.status as Activity['status'] }
+      if (initial) await update('activities', initial.id, data)
+      else await create('activities', data)
+      onDone()
+    } catch (e) { setErr(errMsg(e)); setBusy(false) }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Field label="Judul aktivitas *">{(id) => <input id={id} className="input" required autoFocus value={f.title} onChange={(e) => set('title', e.target.value)} />}</Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tanggal *">{(id) => <input id={id} type="date" required className="input" value={f.date} onChange={(e) => set('date', e.target.value)} />}</Field>
+        <Field label="Status">{(id) => <Select id={id} value={f.status} onChange={(v) => set('status', v)} options={ACTIVITY_STATUSES} />}</Field>
+      </div>
+      <Field label="Kategori">{(id) => <Select id={id} value={f.category} onChange={(v) => set('category', v)} options={CATEGORIES} />}</Field>
+      {quick && !more && <button type="button" className="btn-ghost w-full" onClick={() => setMore(true)}>Detail lainnya</button>}
+      {more && (
+        <>
+          <Field label="Deskripsi">{(id) => <textarea id={id} rows={3} className="input" value={f.description} onChange={(e) => set('description', e.target.value)} />}</Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Jam mulai">{(id) => <input id={id} type="time" className="input" value={f.startTime} onChange={(e) => set('startTime', e.target.value)} />}</Field>
+            <Field label="Jam selesai">{(id) => <input id={id} type="time" className="input" value={f.endTime} onChange={(e) => set('endTime', e.target.value)} />}</Field>
+          </div>
+          <Field label="Teknologi / tools" hint="Pisahkan dengan koma">{(id) => <input id={id} className="input" value={f.tech} onChange={(e) => set('tech', e.target.value)} />}</Field>
+          <Field label="Hasil kerja">{(id) => <textarea id={id} rows={2} className="input" value={f.result} onChange={(e) => set('result', e.target.value)} />}</Field>
+          <Field label="Kendala">{(id) => <textarea id={id} rows={2} className="input" value={f.problems} onChange={(e) => set('problems', e.target.value)} />}</Field>
+          <Field label="Solusi / tindakan">{(id) => <textarea id={id} rows={2} className="input" value={f.solutions} onChange={(e) => set('solutions', e.target.value)} />}</Field>
+        </>
+      )}
+      <Err msg={err} />
+      <div className="flex justify-end gap-2">
+        <button type="button" className="btn-ghost" onClick={onDone}>Batal</button>
+        <button className="btn-primary" disabled={busy}>{initial ? 'Simpan perubahan' : 'Simpan'}</button>
+      </div>
+    </form>
+  )
+}
