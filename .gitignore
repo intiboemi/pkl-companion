@@ -3,3 +3,5 @@ dist
 dev-dist
 *.local
 *.tsbuildinfo
+pkl-companion-backup-*.json
+pkl-companion-safety-*.json

@@ -34,6 +34,8 @@ PWA butuh *secure context* (HTTPS, atau `localhost`).
 - **HP lewat LAN (HTTPS lokal)**: pasang [mkcert](https://github.com/FiloSottile/mkcert), buat sertifikat untuk IP laptop (`mkcert 192.168.x.x`), lalu jalankan Vite dengan `server.https` (`key`/`cert` dari mkcert) dan `--host`. CA mkcert harus dipasang dan dipercaya di HP agar instal PWA diizinkan.
 - **Hosting statis HTTPS tanpa backend**: unggah isi `dist/` ke GitHub Pages / Netlify / Cloudflare Pages. Aplikasi memakai `HashRouter` dan `base: './'`, jadi tidak butuh aturan rewrite dan bisa di subfolder.
 
+**Deploy otomatis ke GitHub Pages:** `.github/workflows/deploy.yml` menjalankan tes, build, dan deploy tiap `git push` ke `main`. Aktifkan sekali di repo: *Settings → Pages → Source: GitHub Actions*. URL: `https://<username>.github.io/pkl-companion/`. Jika tes gagal, deploy dibatalkan. Jangan commit berkas backup JSON (sudah di `.gitignore`).
+
 Setelah dibuka sekali dan ter-cache, aplikasi berjalan offline. Di Android Chrome: menu ⋮ → *Instal aplikasi*. Di iOS Safari: Bagikan → *Tambahkan ke Layar Utama*.
 
 **Penting:** data tiap perangkat terpisah. Memasang PWA yang sama di dua perangkat tidak membagikan data.
