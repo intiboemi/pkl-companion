@@ -34,6 +34,17 @@ export class PklDB extends Dexie {
             if (!Array.isArray(a.technologies)) a.technologies = []
           }),
       )
+    // v3: activities.images (data URLs). No index change; backfill so old rows compare equal to parsed backups.
+    this.version(3)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('activities')
+          .toCollection()
+          .modify((a) => {
+            if (!Array.isArray(a.images)) a.images = []
+          }),
+      )
   }
 }
 

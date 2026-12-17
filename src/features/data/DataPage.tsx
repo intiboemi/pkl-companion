@@ -15,7 +15,7 @@ const SKIP = new Set(['id', 'createdAt', 'schemaVersion'])
 
 function Diff({ p }: { p: PlanItem }) {
   const keys = [...new Set([...Object.keys(p.local ?? {}), ...Object.keys(p.imported ?? {})])].filter((k) => !SKIP.has(k))
-  const show = (v: unknown) => (v === null || v === '' || v === undefined ? '—' : Array.isArray(v) || typeof v === 'object' ? JSON.stringify(v) : String(v))
+  const show = (v: unknown) => Array.isArray(v) && v.some((x) => typeof x === 'string' && x.startsWith('data:image/')) ? `${v.length} foto (${v.reduce((n: number, x: string) => n + x.length, 0)} karakter)` : (v === null || v === '' || v === undefined ? '—' : Array.isArray(v) || typeof v === 'object' ? JSON.stringify(v) : String(v))
   return (
     <div className="overflow-x-auto"><table className="w-full text-left text-xs">
       <thead><tr><th className="p-1">Field</th><th className="p-1">Lokal</th><th className="p-1">Impor</th></tr></thead>

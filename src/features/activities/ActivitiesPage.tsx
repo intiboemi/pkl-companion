@@ -17,6 +17,7 @@ type Editing = { a?: Activity; date?: string } | null
 function Item({ a, onEdit }: { a: Activity; onEdit: () => void }) {
   const [confirm, node] = useConfirm()
   const [err, setErr] = useState('')
+  const [zoom, setZoom] = useState('')
   const del = async () => { if (await confirm(`Hapus aktivitas "${a.title}"?`, 'Hapus')) remove('activities', a.id).catch((e) => setErr(errMsg(e))) }
   const dup = () => duplicate('activities', a.id).catch((e) => setErr(errMsg(e)))
   return (
@@ -36,8 +37,16 @@ function Item({ a, onEdit }: { a: Activity; onEdit: () => void }) {
       <dl className="space-y-1">
         <Text label="Deskripsi" v={a.description} /><Text label="Hasil" v={a.result} /><Text label="Kendala" v={a.problems} /><Text label="Solusi" v={a.solutions} />
       </dl>
+      {a.images.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {a.images.map((src, i) => (
+            <li key={i}><button className="block rounded-lg" aria-label={`Perbesar foto ${i + 1} ${a.title}`} onClick={() => setZoom(src)}><img src={src} alt={`Foto ${i + 1} untuk ${a.title}`} loading="lazy" className="h-20 w-20 rounded-lg object-cover" /></button></li>
+          ))}
+        </ul>
+      )}
       {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
       {node}
+      {zoom && <Modal title="Foto" onClose={() => setZoom('')} wide><img src={zoom} alt="Foto dokumentasi diperbesar" className="mx-auto max-h-[75dvh] max-w-full rounded-lg" /></Modal>}
     </li>
   )
 }

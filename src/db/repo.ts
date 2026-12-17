@@ -1,10 +1,11 @@
+import type { z } from 'zod'
 import { db as defaultDb, type PklDB } from './db'
 import { SCHEMA_VERSION, schemas, type DeviceMeta, type Kind, type RecordOf, type Settings } from './models'
 
 export const nowIso = () => new Date().toISOString()
 export const newId = () => crypto.randomUUID()
 
-export type Draft<K extends Kind> = Omit<RecordOf[K], 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'schemaVersion'>
+export type Draft<K extends Kind> = Omit<z.input<(typeof schemas)[K]>, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'schemaVersion'>
 
 export async function create<K extends Kind>(kind: K, data: Draft<K>, db: PklDB = defaultDb): Promise<RecordOf[K]> {
   const t = nowIso()

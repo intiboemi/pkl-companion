@@ -21,8 +21,14 @@ export const TASK_STATUSES = ['Not Started', 'In Progress', 'Completed', 'On Hol
 export const PRIORITIES = ['Low', 'Medium', 'High'] as const
 export const LEARNING_CATEGORIES = ['Programming', 'Database', 'Networking', 'Infrastructure', 'DevOps', 'Mobile Development', 'Data Analysis', 'Software Engineering', 'IT Support', 'Other'] as const
 
+export const MAX_IMAGES = 5
+export const MAX_IMAGE_CHARS = 700_000
+// strict data-URL allowlist: nothing else (e.g. javascript:, http:) can reach <img src>
+const ImageSchema = z.string().max(MAX_IMAGE_CHARS).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/, 'Gambar tidak valid')
+
 export const ActivitySchema = z.object({
   ...base,
+  images: z.array(ImageSchema).max(MAX_IMAGES, `Maksimal ${MAX_IMAGES} foto`).default([]),
   date,
   title: z.string().trim().min(1, 'Judul wajib diisi'),
   description: z.string(),

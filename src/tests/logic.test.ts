@@ -6,7 +6,7 @@ import { dashboardStats, draftReview, taskProgress, weeklyCounts } from '../lib/
 import { generateWeeks } from '../lib/weeks'
 
 const base = { id: crypto.randomUUID(), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', deletedAt: null, schemaVersion: 1 as const }
-const A = (o: Partial<Activity>): Activity => ({ ...base, id: crypto.randomUUID(), date: '2026-01-05', title: 'a', description: '', category: 'Development', startTime: '', endTime: '', technologies: [], result: '', problems: '', solutions: '', status: 'Completed', ...o })
+const A = (o: Partial<Activity>): Activity => ({ ...base, id: crypto.randomUUID(), date: '2026-01-05', title: 'a', description: '', category: 'Development', startTime: '', endTime: '', technologies: [], images: [], result: '', problems: '', solutions: '', status: 'Completed', ...o })
 const T = (o: Partial<Task>): Task => ({ ...base, id: crypto.randomUUID(), title: 't', description: '', weekId: 'w1', startDate: '', deadline: '', priority: 'Low', status: 'Not Started', progressNotes: '', finalResult: '', history: [], ...o })
 const week = { id: 'w1', label: 'Minggu 1', startDate: '2026-01-05', endDate: '2026-01-11' }
 

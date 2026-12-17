@@ -45,7 +45,8 @@ Setelah dibuka sekali dan ter-cache, aplikasi berjalan offline. Di Android Chrom
 - PDF lewat dialog cetak browser (*Simpan sebagai PDF*), tanpa library PDF.
 - Konflik hapus vs ubah: jika perubahan lebih baru dari penghapusan, dianggap konflik (tidak ditimpa diam-diam).
 - Teks pengguna selalu dirender sebagai teks (React escape), tidak pernah HTML.
-- Skema DB v2 (indeks `technologies`, migrasi dari v1 diuji).
+- Skema DB v3. v2: indeks `technologies`. v3: `activities.images`. Migrasi v1→v2→v3 diuji.
+- Foto aktivitas: maks 5 per aktivitas, dikompres di browser (sisi terpanjang 1280 px, JPEG), EXIF/GPS terbuang. Disimpan sebagai data URL di rekaman aktivitas, jadi ikut backup, merge, dan deteksi konflik tanpa tabel baru. Hanya `data:image/(jpeg|png|webp);base64` yang diterima (validasi Zod, juga saat impor), sehingga URL luar atau SVG tidak bisa masuk. Foto tidak ikut CSV/laporan cetak.
 - UI Bahasa Indonesia; nama field JSON/CSV backup tetap Inggris agar portabel.
 
 ## Struktur
@@ -63,7 +64,8 @@ src/tests     Vitest + fake-indexeddb + React Testing Library
 
 ## Batasan yang diketahui
 - Tidak ada sinkronisasi; pemindahan data manual lewat JSON.
-- Backup tidak dienkripsi.
+- Backup tidak dienkripsi. Foto membuat file backup membesar (±100–150 KB per foto); batas impor 200 MB.
+- Foto HEIC (iPhone) hanya bisa dipakai jika browser sanggup mendekodenya; kalau tidak, muncul pesan error.
 - Storage browser bisa dihapus oleh pengguna/browser (terutama mode privat, atau iOS jika tidak dipakai lama). Backup rutin.
 - Bundel JS ±980 KB (Recharts); belum di-code-split.
 - Merge tidak menggabungkan field per-field; konflik dipilih per rekaman.

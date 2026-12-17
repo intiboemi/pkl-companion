@@ -5,7 +5,7 @@ import { ensureDevice, newId, nowIso } from '../db/repo'
 
 export const BACKUP_FORMAT = 1
 export const APP_VERSION = '1.0.0'
-export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+export const MAX_BACKUP_BYTES = 200 * 1024 * 1024
 export const SNAPSHOTS_KEPT = 3
 
 const BackupSchema = z.object({
@@ -68,7 +68,7 @@ export type ParseResult = { ok: true; backup: Backup } | { ok: false; errors: st
 
 /** Never touches the DB. Any problem => ok:false. */
 export function parseBackup(text: string): ParseResult {
-  if (text.length > MAX_BACKUP_BYTES) return { ok: false, errors: ['Berkas terlalu besar (maks 50 MB).'] }
+  if (text.length > MAX_BACKUP_BYTES) return { ok: false, errors: ['Berkas terlalu besar (maks 200 MB).'] }
   let raw: unknown
   try {
     raw = JSON.parse(text)
