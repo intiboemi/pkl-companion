@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, CalendarCheck, ClipboardList, Database, FileText, LayoutDashboard, ListChecks, Menu, Plus, Search, Settings as Cog, ShieldCheck, WifiOff } from 'lucide-react'
 import { useSettings } from '../hooks'
 import { Modal } from './ui'
@@ -34,6 +34,7 @@ function useOnline() {
 }
 
 export function Layout() {
+  const { pathname } = useLocation()
   const online = useOnline()
   const settings = useSettings()
   const [menu, setMenu] = useState(false)
@@ -67,10 +68,10 @@ export function Layout() {
             <WifiOff size={16} />Offline. Data tetap tersimpan di perangkat ini.
           </div>
         )}
-        <main className="mx-auto max-w-6xl p-4 pb-28 md:p-6 md:pb-6"><Outlet /></main>
+        <main className="mx-auto max-w-6xl p-4 pb-28 md:p-6 md:pb-6"><div key={pathname} className="page-in"><Outlet /></div></main>
       </div>
 
-      <button className="btn-primary no-print fixed bottom-20 right-4 z-30 !h-14 !w-14 !rounded-full !p-0 shadow-lg md:hidden" onClick={() => setQuick(true)} aria-label="Catat aktivitas cepat"><Plus size={24} /></button>
+      <button className="btn-primary fab-in no-print fixed bottom-20 right-4 z-30 !h-14 !w-14 !rounded-full !p-0 shadow-lg md:hidden" onClick={() => setQuick(true)} aria-label="Catat aktivitas cepat"><Plus size={24} /></button>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-neutral-800 dark:bg-neutral-900 md:hidden" aria-label="Navigasi bawah">
         {NAV.filter((n) => BOTTOM.includes(n.to)).map((n) => (

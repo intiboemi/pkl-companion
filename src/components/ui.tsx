@@ -15,9 +15,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     }
   }, [onClose])
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="no-print overlay-in fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`card flex max-h-[92dvh] w-full flex-col rounded-b-none p-0 outline-none md:rounded-b-2xl ${wide ? 'md:max-w-3xl' : 'md:max-w-lg'}`}>
+        className={`card sheet-in flex max-h-[92dvh] w-full flex-col rounded-b-none p-0 outline-none md:rounded-b-2xl ${wide ? 'md:max-w-3xl' : 'md:max-w-lg'}`}>
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button className="btn-ghost !min-h-9 !px-2" onClick={onClose} aria-label="Tutup"><X size={18} /></button>

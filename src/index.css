@@ -9,13 +9,34 @@
 
 @utility card { @apply rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900; }
 @utility input { @apply w-full min-h-11 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900 md:min-h-10 md:text-sm; }
-@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 md:min-h-10; }
+@utility btn { @apply active:scale-[0.97] inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 md:min-h-10; }
 @utility btn-primary { @apply btn bg-red-600 text-white hover:bg-red-700; }
 @utility btn-ghost { @apply btn border border-neutral-300 bg-white hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800; }
 @utility btn-danger { @apply btn bg-neutral-900 text-white hover:bg-red-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-red-600 dark:hover:text-white; }
 @utility muted { @apply text-neutral-600 dark:text-neutral-400; }
 
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px) } }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(24px) } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(8px) } }
+@keyframes fab-in { from { opacity: 0; transform: scale(.5) } }
+
+/* fill-mode `backwards` (not `both`): a lingering transform would become the containing block for
+   position:fixed modals rendered inside these elements and clip them. */
+.page-in { animation: fade-up .22s ease-out backwards; }
+.overlay-in { animation: fade-in .18s ease-out backwards; }
+.sheet-in { animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1) backwards; }
+@media (min-width: 768px) { .sheet-in { animation-name: pop-in; } }
+.fab-in { animation: fab-in .25s cubic-bezier(.2, .8, .2, 1) .15s backwards; }
+main ul > li { animation: fade-up .2s ease-out backwards; }
+body, .card, .input, .btn { transition: background-color .2s, border-color .2s, color .2s, transform .1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
 @media print {
+  .page-in, main ul > li { animation: none !important; }
   body { background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }
   .print-area { box-shadow: none !important; border: 0 !important; padding: 0 !important; }

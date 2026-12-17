@@ -88,7 +88,7 @@ export function TasksPage() {
       {overall.total > 0 && (
         <div className="card mb-4">
           <div className="mb-1 flex justify-between text-sm"><span>Progres (tanpa yang dibatalkan)</span><span>{overall.done}/{overall.total} · {overall.pct}%</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" role="progressbar" aria-valuenow={overall.pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-red-600" style={{ width: `${overall.pct}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" role="progressbar" aria-valuenow={overall.pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-red-600 transition-[width] duration-500 ease-out" style={{ width: `${overall.pct}%` }} /></div>
         </div>
       )}
       <Err msg={err} />
