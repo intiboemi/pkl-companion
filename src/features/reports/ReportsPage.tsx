@@ -24,7 +24,7 @@ export function ReportsPage() {
   const [weekId, setWeekId] = useState('')
   const weeks = settings?.weeks ?? []
 
-  const rep = useMemo(() => {
+  const raw = useMemo(() => {
     if (!acts || !tasks || !learning) return null
     let lo = from, hi = to
     const w = weeks.find((x) => x.id === weekId)
@@ -33,11 +33,18 @@ export function ReportsPage() {
     const A = acts.filter((a) => inR(a.date)).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
     const L = learning.filter((l) => inR(l.date)).sort((a, b) => a.date.localeCompare(b.date))
     const T = tasks.filter((x) => (!weekId || x.weekId === weekId) && (!(from || to) || [x.startDate, x.deadline].some((d) => d && inR(d))))
-    if (type === 'activities') return { headers: ['Tanggal', 'Mulai', 'Selesai', 'Judul', 'Kategori', 'Status', 'Teknologi', 'Deskripsi', 'Hasil', 'Kendala', 'Solusi'], rows: A.map((a) => [a.date, a.startTime, a.endTime, a.title, t(a.category), t(a.status), a.technologies, a.description, a.result, a.problems, a.solutions]), summary: `${A.length} aktivitas pada ${new Set(A.map((a) => a.date)).size} hari` }
+    if (type === 'activities') return { headers: ['Tanggal', 'Mulai', 'Selesai', 'Judul', 'Kategori', 'Teknologi', 'Deskripsi', 'Hasil', 'Kendala', 'Solusi'], rows: A.map((a) => [a.date, a.startTime, a.endTime, a.title, t(a.category), a.technologies, a.description, a.result, a.problems, a.solutions]), summary: `${A.length} aktivitas pada ${new Set(A.map((a) => a.date)).size} hari` }
     if (type === 'weekly') return { headers: ['Minggu', 'Mulai', 'Selesai', 'Aktivitas', 'Hari aktif', 'Aktivitas selesai', 'Tugas selesai', 'Tugas total'], rows: weeks.filter((x) => !weekId || x.id === weekId).filter((x) => inR(x.startDate) || inR(x.endDate)).map((x) => { const wa = acts.filter((a) => a.date >= x.startDate && a.date <= x.endDate); const p = taskProgress(tasks.filter((k) => k.weekId === x.id)); return [x.label, x.startDate, x.endDate, wa.length, new Set(wa.map((a) => a.date)).size, wa.filter((a) => a.status === 'Completed').length, p.done, p.total] }), summary: 'Dihitung dari data tercatat per minggu' }
-    if (type === 'tasks') { const p = taskProgress(T); return { headers: ['Minggu', 'Judul', 'Prioritas', 'Status', 'Mulai', 'Deadline', 'Catatan progres', 'Hasil akhir'], rows: T.map((x) => [weekName(weeks, x.weekId), x.title, t(x.priority), t(x.status), x.startDate, x.deadline, x.progressNotes, x.finalResult]), summary: `${p.done} dari ${p.total} tugas selesai (${p.pct}%), tugas dibatalkan tidak dihitung` } }
+    if (type === 'tasks') { const p = taskProgress(T); return { headers: ['Minggu', 'Judul', 'Prioritas', 'Mulai', 'Deadline', 'Catatan progres', 'Hasil akhir'], rows: T.map((x) => [weekName(weeks, x.weekId), x.title, t(x.priority), x.startDate, x.deadline, x.progressNotes, x.finalResult]), summary: `${p.done} dari ${p.total} tugas selesai (${p.pct}%), tugas dibatalkan tidak dihitung` } }
     return { headers: ['Tanggal', 'Topik', 'Kategori', 'Pemahaman (1-5)', 'Ringkasan', 'Sudah dipahami', 'Perlu dipelajari', 'Referensi'], rows: L.map((l) => [l.date, l.topic, t(l.category), `${l.level} (${LEVELS[l.level]})`, l.summary, l.understood, l.toLearn, l.references]), summary: `${L.length} catatan belajar` }
   }, [acts, tasks, learning, type, from, to, weekId, weeks])
+
+  // drop columns that are empty in every row (e.g. no times / problems recorded) so the table stays readable
+  const rep = useMemo(() => {
+    if (!raw) return null
+    const keep = raw.headers.map((_, j) => raw.rows.length === 0 || raw.rows.some((r) => String(Array.isArray(r[j]) ? r[j].join('') : r[j] ?? '').trim() !== ''))
+    return { summary: raw.summary, headers: raw.headers.filter((_, j) => keep[j]), rows: raw.rows.map((r) => r.filter((_, j) => keep[j])) }
+  }, [raw])
 
   if (!rep || !settings) return <Loading />
   const title = TYPES.find((x) => x[0] === type)![1]

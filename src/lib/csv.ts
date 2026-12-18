@@ -5,8 +5,9 @@ const cell = (v: unknown) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+// `sep=,` forces Excel to split on commas even when the OS list separator is ";" (e.g. Indonesian locale).
 export const toCsv = (headers: string[], rows: unknown[][]) =>
-  '\uFEFF' + [headers, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
+  '\uFEFFsep=,\r\n' + [headers, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
 
 export function download(name: string, content: string, mime: string) {
   const url = URL.createObjectURL(new Blob([content], { type: mime }))

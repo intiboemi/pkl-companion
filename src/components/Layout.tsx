@@ -50,7 +50,7 @@ export function Layout() {
   }, [settings?.theme]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="min-h-dvh md:flex">
+    <div className="print-block min-h-dvh md:flex">
       <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-neutral-200 p-3 dark:border-neutral-800 md:flex">
         <div className="mb-4 px-3 pt-2">
           <p className="text-lg font-bold text-red-600">PKL Companion</p>

@@ -37,6 +37,14 @@ body, .card, .input, .btn { transition: background-color .2s, border-color .2s, 
 
 @media print {
   .page-in, main ul > li { animation: none !important; }
+  /* Chromium clips flex/overflow containers at the last printed page; force plain block flow */
+  .print-block { display: block !important; min-height: 0 !important; }
+  .print-block, .print-block > div, main, .page-in, .print-area, .print-area .overflow-x-auto { display: block !important; overflow: visible !important; height: auto !important; max-height: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  table { width: 100% !important; font-size: 11px; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { padding: 4px 6px !important; }
   body { background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }
   .print-area { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
