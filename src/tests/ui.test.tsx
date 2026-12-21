@@ -59,7 +59,7 @@ describe('activity CRUD via UI', () => {
 
     window.location.hash = '#/aktivitas'
     render(<App />)
-    expect(await screen.findByText(/Rabu - Kamis, 12 - 13 Agt 2026/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Rabu - Kamis, 12 - 13 Agt 2026' })).toBeInTheDocument()
     expect(screen.getAllByText('Maintenance')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: /edit maintenance/i }))
@@ -67,7 +67,7 @@ describe('activity CRUD via UI', () => {
     fireEvent.change(dlg.getByLabelText(/sampai tanggal/i), { target: { value: '2026-08-14' } })
     await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }))
     await waitFor(async () => expect((await db.activities.filter((a) => !a.deletedAt).count())).toBe(3))
-    expect(await screen.findByText(/Rabu - Jumat, 12 - 14 Agt 2026/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Rabu - Jumat, 12 - 14 Agt 2026' })).toBeInTheDocument()
   })
 
   it('rejects end time before start time', async () => {

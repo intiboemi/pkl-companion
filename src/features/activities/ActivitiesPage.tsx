@@ -116,7 +116,7 @@ export function ActivitiesPage() {
     if (seen.has(key)) continue
     seen.add(key)
     const days = a.seriesId ? series.get(a.seriesId)! : [a]
-    entries.push({ a: days[0], days, at: view === 'cal' ? sel : days[0].date })
+    entries.push({ a: days[0], days, at: view === 'cal' ? sel : `${days[0].date}|${days[days.length - 1].date}` })
   }
   const groups = [...new Set(entries.map((e) => e.at))].sort().reverse()
   return (
@@ -138,7 +138,7 @@ export function ActivitiesPage() {
               action={<button className="btn-primary" onClick={() => setEditing({ date: view === 'cal' ? sel : undefined })}><Plus size={16} />Tambah aktivitas</button>} />
           ) : groups.map((d) => (
             <section key={d}>
-              {view === 'list' && <h2 className="muted mb-2 text-sm font-semibold">{fmtLong(d)}</h2>}
+              {view === 'list' && <h2 className="muted mb-2 text-sm font-semibold">{fmtRange(...(d.split('|') as [string, string]))}</h2>}
               <ul className="space-y-2">{entries.filter((e) => e.at === d).map((e) => <Item key={e.a.id} a={e.a} days={e.days} onEdit={() => setEditing({ a: e.a, series: e.days })} />)}</ul>
             </section>
           ))}
