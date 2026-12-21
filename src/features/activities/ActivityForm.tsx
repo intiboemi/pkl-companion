@@ -5,7 +5,10 @@ import { compressImage } from '../../lib/image'
 import { create, update } from '../../db/repo'
 import { Err, Field, Select, errMsg } from '../../components/ui'
 import { useSettings } from '../../hooks'
-import { today } from '../../lib/weeks'
+import { eachDayOfInterval, isWeekend, parseISO } from 'date-fns'
+import { fmt, today } from '../../lib/weeks'
+
+const MAX_DAYS = 62
 
 const parseTech = (s: string) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))]
 
@@ -25,6 +28,8 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
     status: initial?.status ?? 'Completed',
   }))
   const [images, setImages] = useState<string[]>(initial?.images ?? [])
+  const [until, setUntil] = useState('')
+  const [skipWeekend, setSkipWeekend] = useState(true)
   const [more, setMore] = useState(!quick)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,12 +54,16 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
     e.preventDefault()
     setErr('')
     if (f.startTime && f.endTime && f.endTime < f.startTime) return setErr('Jam selesai harus setelah jam mulai.')
+    if (!initial && until && until < f.date) return setErr('Tanggal akhir harus sama atau setelah tanggal mulai.')
+    const dates = !initial && until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !skipWeekend || !isWeekend(d)).map(fmt) : [f.date]
+    if (!dates.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
+    if (dates.length > MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari sekali buat.`)
     setBusy(true)
     try {
       const { tech, ...rest } = f
       const data = { ...rest, images, technologies: parseTech(tech), category: f.category as Activity['category'], status: f.status as Activity['status'] }
       if (initial) await update('activities', initial.id, data)
-      else await create('activities', data)
+      else for (const [i, date] of dates.entries()) await create('activities', { ...data, date, images: i ? [] : images })
       onDone()
     } catch (e) { setErr(errMsg(e)); setBusy(false) }
   }
@@ -66,6 +75,17 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
         <Field label="Tanggal *">{(id) => <input id={id} type="date" required className="input" value={f.date} onChange={(e) => set('date', e.target.value)} />}</Field>
         <Field label="Status">{(id) => <Select id={id} value={f.status} onChange={(v) => set('status', v)} options={ACTIVITY_STATUSES} />}</Field>
       </div>
+      {!initial && (
+        <div className="space-y-2">
+          <Field label="Sampai tanggal" hint="Opsional. Isi untuk aktivitas sama selama beberapa hari; dibuat satu entri per hari.">{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
+          {until && (
+            <>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipWeekend} onChange={(e) => setSkipWeekend(e.target.checked)} />Lewati Sabtu & Minggu</label>
+              {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada entri hari pertama.</p>}
+            </>
+          )}
+        </div>
+      )}
       <Field label="Kategori">{(id) => <Select id={id} value={f.category} onChange={(v) => set('category', v)} options={CATEGORIES} />}</Field>
       <div className="space-y-2">
         <p className="text-sm font-medium">Foto dokumentasi ({images.length}/{MAX_IMAGES})</p>
