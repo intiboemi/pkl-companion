@@ -54,16 +54,18 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
     e.preventDefault()
     setErr('')
     if (f.startTime && f.endTime && f.endTime < f.startTime) return setErr('Jam selesai harus setelah jam mulai.')
-    if (!initial && until && until < f.date) return setErr('Tanggal akhir harus sama atau setelah tanggal mulai.')
-    const dates = !initial && until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !skipWeekend || !isWeekend(d)).map(fmt) : [f.date]
-    if (!dates.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
-    if (dates.length > MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari sekali buat.`)
+    if (until && until < f.date) return setErr('Tanggal akhir harus sama atau setelah tanggal mulai.')
+    const range = until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !skipWeekend || !isWeekend(d)).map(fmt) : [f.date]
+    const extra = initial ? range.filter((d) => d !== f.date) : range.slice(1)
+    if (!initial && !range.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
+    if (range.length > MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari sekali buat.`)
     setBusy(true)
     try {
       const { tech, ...rest } = f
       const data = { ...rest, images, technologies: parseTech(tech), category: f.category as Activity['category'], status: f.status as Activity['status'] }
       if (initial) await update('activities', initial.id, data)
-      else for (const [i, date] of dates.entries()) await create('activities', { ...data, date, images: i ? [] : images })
+      else await create('activities', { ...data, date: range[0] })
+      for (const date of extra) await create('activities', { ...data, date, images: [] })
       onDone()
     } catch (e) { setErr(errMsg(e)); setBusy(false) }
   }
@@ -75,17 +77,15 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
         <Field label="Tanggal *">{(id) => <input id={id} type="date" required className="input" value={f.date} onChange={(e) => set('date', e.target.value)} />}</Field>
         <Field label="Status">{(id) => <Select id={id} value={f.status} onChange={(v) => set('status', v)} options={ACTIVITY_STATUSES} />}</Field>
       </div>
-      {!initial && (
-        <div className="space-y-2">
-          <Field label="Sampai tanggal" hint="Opsional. Isi untuk aktivitas sama selama beberapa hari; dibuat satu entri per hari.">{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
-          {until && (
-            <>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipWeekend} onChange={(e) => setSkipWeekend(e.target.checked)} />Lewati Sabtu & Minggu</label>
-              {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada entri hari pertama.</p>}
-            </>
-          )}
-        </div>
-      )}
+      <div className="space-y-2">
+        <Field label="Sampai tanggal" hint={initial ? 'Opsional. Isi untuk menyalin aktivitas ini ke hari-hari berikutnya; entri ini tetap, hari lain dibuat sebagai entri baru.' : 'Opsional. Isi untuk aktivitas sama selama beberapa hari; dibuat satu entri per hari.'}>{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
+        {until && (
+          <>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipWeekend} onChange={(e) => setSkipWeekend(e.target.checked)} />Lewati Sabtu & Minggu</label>
+            {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada entri {initial ? 'ini' : 'hari pertama'}.</p>}
+          </>
+        )}
+      </div>
       <Field label="Kategori">{(id) => <Select id={id} value={f.category} onChange={(v) => set('category', v)} options={CATEGORIES} />}</Field>
       <div className="space-y-2">
         <p className="text-sm font-medium">Foto dokumentasi ({images.length}/{MAX_IMAGES})</p>
