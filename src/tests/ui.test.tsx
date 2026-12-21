@@ -70,6 +70,23 @@ describe('activity CRUD via UI', () => {
     expect(await screen.findByRole('heading', { name: 'Rabu - Jumat, 12 - 14 Agt 2026' })).toBeInTheDocument()
   })
 
+  it('multi-day: skipped weekdays follow Settings and can be changed per activity', async () => {
+    await saveSettings({ setupDone: true, offDays: [0, 5] }) // libur Minggu + Jumat, kerja sampai Sabtu
+    const user = userEvent.setup()
+    render(<ActivityForm onDone={() => {}} />)
+    await user.type(screen.getByLabelText(/judul aktivitas/i), 'Shift')
+    fireEvent.change(screen.getByLabelText('Tanggal *'), { target: { value: '2026-08-14' } }) // Jumat
+    fireEvent.change(screen.getByLabelText(/sampai tanggal/i), { target: { value: '2026-08-17' } }) // Senin
+    const jum = await screen.findByRole('checkbox', { name: 'Jum' })
+    const min = screen.getByRole('checkbox', { name: 'Min' })
+    await waitFor(() => { expect(jum).toBeChecked(); expect(min).toBeChecked() })
+    expect(screen.getByRole('checkbox', { name: 'Sab' })).not.toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: 'Sen' })) // tanpa Senin
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(async () => expect(await db.activities.count()).toBe(1))
+    expect((await db.activities.toArray())[0].date).toBe('2026-08-15') // hanya Sabtu
+  })
+
   it('rejects end time before start time', async () => {
     render(<ActivityForm onDone={() => {}} />)
     const user = userEvent.setup()

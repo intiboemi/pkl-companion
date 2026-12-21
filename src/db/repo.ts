@@ -53,13 +53,14 @@ export const defaultSettings = (): Settings => ({
   endDate: '',
   organization: '',
   timezone: 'Asia/Jakarta',
+  offDays: [0, 6],
   theme: 'system',
   weeks: [],
   updatedAt: nowIso(),
 })
 
 export async function getSettings(db: PklDB = defaultDb): Promise<Settings> {
-  return (await db.app_settings.get('main')) ?? defaultSettings()
+  return { ...defaultSettings(), ...(await db.app_settings.get('main')) }
 }
 
 export async function saveSettings(patch: Partial<Omit<Settings, 'key' | 'updatedAt'>>, db: PklDB = defaultDb): Promise<Settings> {

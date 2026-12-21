@@ -1,10 +1,21 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, eachDayOfInterval, format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import type { Week } from '../db/models'
 
 export const fmt = (d: Date) => format(d, 'yyyy-MM-dd')
 export const fmtID = (s: string) => (s ? format(parseISO(s), 'd MMM yyyy', { locale: idLocale }) : '-')
 export const fmtLong = (s: string) => format(parseISO(s), 'EEEE, d MMM yyyy', { locale: idLocale })
+
+/** Urutan Senin-Minggu; angka = getDay() (0 = Minggu). */
+export const DOW = [[1, 'Sen'], [2, 'Sel'], [3, 'Rab'], [4, 'Kam'], [5, 'Jum'], [6, 'Sab'], [0, 'Min']] as const
+
+/** Hari yang dilewati pada seri yang sudah ada: hari dalam rentang tanpa rekaman. Hari yang tidak muncul di rentang pakai `fallback`. */
+export function seriesOff(series: { date: string }[] | undefined, fallback: number[]): number[] {
+  if (!series || series.length < 2) return fallback
+  const have = new Set(series.map((a) => parseISO(a.date).getDay()))
+  const span = new Set(eachDayOfInterval({ start: parseISO(series[0].date), end: parseISO(series[series.length - 1].date) }).map((d) => d.getDay()))
+  return DOW.map(([d]) => d as number).filter((d) => (span.has(d) ? !have.has(d) : fallback.includes(d)))
+}
 
 /** "Rabu - Kamis, 15 - 16 Agu 2026" */
 export function fmtRange(a: string, b: string): string {

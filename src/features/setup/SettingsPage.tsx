@@ -5,7 +5,7 @@ import { saveSettings } from '../../db/repo'
 import type { Settings, Week } from '../../db/models'
 import { Err, Field, Loading, PageHead, errMsg } from '../../components/ui'
 import { useSettings } from '../../hooks'
-import { generateWeeks } from '../../lib/weeks'
+import { DOW, generateWeeks } from '../../lib/weeks'
 
 const THEMES = [['light', 'Terang'], ['dark', 'Gelap'], ['system', 'Ikuti sistem']] as const
 const ZONES = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'UTC']
@@ -47,6 +47,17 @@ export function SettingsForm({ initial, wizard }: { initial: Settings; wizard?: 
         <Field label="Nama instansi / tempat PKL">{(id) => <input id={id} className="input" value={s.organization} onChange={(e) => set('organization', e.target.value)} />}</Field>
         <Field label="Zona waktu">{(id) => <select id={id} className="input" value={s.timezone} onChange={(e) => set('timezone', e.target.value)}>{ZONES.map((z) => <option key={z}>{z}</option>)}</select>}</Field>
         <Field label="Tema">{(id) => <select id={id} className="input" value={s.theme} onChange={(e) => set('theme', e.target.value as Settings['theme'])}>{THEMES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Field>
+        <fieldset className="space-y-1 md:col-span-2">
+          <legend className="text-sm font-medium">Hari libur / tidak masuk</legend>
+          <div className="flex flex-wrap gap-2">
+            {DOW.map(([d, l]) => (
+              <label key={d} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border border-neutral-300 px-3 text-sm dark:border-neutral-700">
+                <input type="checkbox" checked={s.offDays.includes(d)} onChange={(e) => set('offDays', e.target.checked ? [...s.offDays, d] : s.offDays.filter((x) => x !== d))} />{l}
+              </label>
+            ))}
+          </div>
+          <p className="muted text-xs">Hari yang dicentang dilewati saat mengisi aktivitas beberapa hari sekaligus. Bisa diubah lagi di tiap aktivitas.</p>
+        </fieldset>
       </section>
 
       <section className="card space-y-3">

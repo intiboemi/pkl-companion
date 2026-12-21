@@ -3,7 +3,17 @@ import type { Activity, LearningEntry, Task } from '../db/models'
 import { toCsv } from '../lib/csv'
 import { emptyFilters, filterActivities, filterTasks } from '../lib/filter'
 import { dashboardStats, draftReview, taskProgress, weeklyCounts } from '../lib/stats'
-import { fmtRange, generateWeeks } from '../lib/weeks'
+import { fmtRange, generateWeeks, seriesOff } from '../lib/weeks'
+
+describe('seriesOff', () => {
+  it('derives skipped weekdays from gaps in an existing series, falls back for days outside the span', () => {
+    const d = (...x: string[]) => x.map((date) => ({ date }))
+    // rentang Sen 10 - Jum 14 Agt 2026, Rabu tidak ada rekaman; Sabtu/Minggu di luar rentang ikut bawaan
+    expect(seriesOff(d('2026-08-10', '2026-08-11', '2026-08-13', '2026-08-14'), [0, 6])).toEqual([3, 6, 0])
+    expect(seriesOff(d('2026-08-10'), [0, 6])).toEqual([0, 6])
+    expect(seriesOff(undefined, [3])).toEqual([3])
+  })
+})
 
 describe('fmtRange', () => {
   it('formats multi-day ranges', () => {

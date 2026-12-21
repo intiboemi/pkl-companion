@@ -97,6 +97,8 @@ export const SettingsSchema = z.object({
   endDate: optDate,
   organization: z.string(),
   timezone: z.string(),
+  // hari yang dilewati saat mengisi aktivitas multi-hari (0 = Minggu … 6 = Sabtu); backup lama tanpa field ini jadi Sabtu + Minggu
+  offDays: z.array(z.number().int().min(0).max(6)).default([0, 6]),
   theme: z.enum(['light', 'dark', 'system']),
   weeks: z.array(WeekSchema),
   updatedAt: iso,

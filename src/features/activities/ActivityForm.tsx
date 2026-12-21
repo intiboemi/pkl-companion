@@ -5,8 +5,8 @@ import { compressImage } from '../../lib/image'
 import { create, newId, remove, update } from '../../db/repo'
 import { Err, Field, Select, errMsg } from '../../components/ui'
 import { useSettings } from '../../hooks'
-import { differenceInCalendarDays, eachDayOfInterval, isWeekend, parseISO } from 'date-fns'
-import { fmt, today } from '../../lib/weeks'
+import { differenceInCalendarDays, eachDayOfInterval, parseISO } from 'date-fns'
+import { DOW, fmt, seriesOff, today } from '../../lib/weeks'
 
 const MAX_DAYS = 62
 
@@ -30,7 +30,8 @@ export function ActivityForm({ initial, series, defaultDate, quick, onDone }: { 
   }))
   const [images, setImages] = useState<string[]>(initial?.images ?? [])
   const [until, setUntil] = useState(() => (series && series.length > 1 ? series[series.length - 1].date : ''))
-  const [skipWeekend, setSkipWeekend] = useState(() => !series?.some((a) => isWeekend(parseISO(a.date))))
+  const [offPick, setOffPick] = useState<number[] | null>(null)
+  const off = offPick ?? seriesOff(series, settings?.offDays ?? [0, 6])
   const [more, setMore] = useState(!quick)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,8 +58,8 @@ export function ActivityForm({ initial, series, defaultDate, quick, onDone }: { 
     if (f.startTime && f.endTime && f.endTime < f.startTime) return setErr('Jam selesai harus setelah jam mulai.')
     if (until && until < f.date) return setErr('Tanggal akhir harus sama atau setelah tanggal mulai.')
     if (until && differenceInCalendarDays(parseISO(until), parseISO(f.date)) >= MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari.`)
-    const range = until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !skipWeekend || !isWeekend(d)).map(fmt) : [f.date]
-    if (!range.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
+    const range = until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !off.includes(d.getDay())).map(fmt) : [f.date]
+    if (!range.length) return setErr('Semua hari dalam rentang itu dikecualikan. Kurangi hari yang dilewati.')
     setBusy(true)
     try {
       const { tech, ...rest } = f
@@ -89,7 +90,17 @@ export function ActivityForm({ initial, series, defaultDate, quick, onDone }: { 
         <Field label="Sampai tanggal" hint="Opsional. Isi untuk aktivitas sama selama beberapa hari. Tampil sebagai satu entri di tab Aktivitas, tetap dihitung per hari di laporan.">{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
         {until && (
           <>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipWeekend} onChange={(e) => setSkipWeekend(e.target.checked)} />Lewati Sabtu & Minggu</label>
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium">Hari yang dilewati</legend>
+              <div className="flex flex-wrap gap-2">
+                {DOW.map(([d, l]) => (
+                  <label key={d} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border border-neutral-300 px-3 text-sm dark:border-neutral-700">
+                    <input type="checkbox" checked={off.includes(d)} onChange={(e) => setOffPick(e.target.checked ? [...off, d] : off.filter((x) => x !== d))} />{l}
+                  </label>
+                ))}
+              </div>
+              <p className="muted mt-1 text-xs">Bawaan dari Pengaturan. Hanya berlaku untuk aktivitas ini.</p>
+            </fieldset>
             {series && series.length > 1 && <p className="muted text-xs">Mengubah rentang menambah atau menghapus hari di ujungnya. Semua hari ikut berubah sesuai isian form ini.</p>}
             {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada hari pertama.</p>}
           </>
