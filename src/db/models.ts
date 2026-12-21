@@ -29,6 +29,7 @@ const ImageSchema = z.string().max(MAX_IMAGE_CHARS).regex(/^data:image\/(jpeg|pn
 export const ActivitySchema = z.object({
   ...base,
   images: z.array(ImageSchema).max(MAX_IMAGES, `Maksimal ${MAX_IMAGES} foto`).default([]),
+  seriesId: z.uuid().optional(),
   date,
   title: z.string().trim().min(1, 'Judul wajib diisi'),
   description: z.string(),

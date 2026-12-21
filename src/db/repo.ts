@@ -38,7 +38,7 @@ export async function remove(kind: Kind, id: string, db: PklDB = defaultDb): Pro
 export async function duplicate<K extends Kind>(kind: K, id: string, db: PklDB = defaultDb): Promise<RecordOf[K]> {
   const cur = (await db.table(kind).get(id)) as RecordOf[K] | undefined
   if (!cur) throw new Error('Data tidak ditemukan')
-  const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, schemaVersion: _s, ...rest } = cur
+  const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, schemaVersion: _s, seriesId: _sid, ...rest } = cur as RecordOf[K] & { seriesId?: string }
   return create(kind, rest as unknown as Draft<K>, db)
 }
 

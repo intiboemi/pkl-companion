@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { ACTIVITY_STATUSES, CATEGORIES, MAX_IMAGES, type Activity } from '../../db/models'
 import { compressImage } from '../../lib/image'
-import { create, update } from '../../db/repo'
+import { create, newId, remove, update } from '../../db/repo'
 import { Err, Field, Select, errMsg } from '../../components/ui'
 import { useSettings } from '../../hooks'
-import { eachDayOfInterval, isWeekend, parseISO } from 'date-fns'
+import { differenceInCalendarDays, eachDayOfInterval, isWeekend, parseISO } from 'date-fns'
 import { fmt, today } from '../../lib/weeks'
 
 const MAX_DAYS = 62
 
 const parseTech = (s: string) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))]
 
-export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?: Activity; defaultDate?: string; quick?: boolean; onDone: () => void }) {
+/** `series` = semua entri sehari-hari dengan seriesId sama (urut tanggal); `initial` = entri pertama. */
+export function ActivityForm({ initial, series, defaultDate, quick, onDone }: { initial?: Activity; series?: Activity[]; defaultDate?: string; quick?: boolean; onDone: () => void }) {
   const settings = useSettings()
   const [f, setF] = useState(() => ({
     date: initial?.date ?? defaultDate ?? today(settings?.timezone),
@@ -28,8 +29,8 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
     status: initial?.status ?? 'Completed',
   }))
   const [images, setImages] = useState<string[]>(initial?.images ?? [])
-  const [until, setUntil] = useState('')
-  const [skipWeekend, setSkipWeekend] = useState(true)
+  const [until, setUntil] = useState(() => (series && series.length > 1 ? series[series.length - 1].date : ''))
+  const [skipWeekend, setSkipWeekend] = useState(() => !series?.some((a) => isWeekend(parseISO(a.date))))
   const [more, setMore] = useState(!quick)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,17 +56,24 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
     setErr('')
     if (f.startTime && f.endTime && f.endTime < f.startTime) return setErr('Jam selesai harus setelah jam mulai.')
     if (until && until < f.date) return setErr('Tanggal akhir harus sama atau setelah tanggal mulai.')
+    if (until && differenceInCalendarDays(parseISO(until), parseISO(f.date)) >= MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari.`)
     const range = until ? eachDayOfInterval({ start: parseISO(f.date), end: parseISO(until) }).filter((d) => !skipWeekend || !isWeekend(d)).map(fmt) : [f.date]
-    const extra = initial ? range.filter((d) => d !== f.date) : range.slice(1)
-    if (!initial && !range.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
-    if (range.length > MAX_DAYS) return setErr(`Maksimal ${MAX_DAYS} hari sekali buat.`)
+    if (!range.length) return setErr('Tidak ada hari kerja pada rentang tanggal itu.')
     setBusy(true)
     try {
       const { tech, ...rest } = f
-      const data = { ...rest, images, technologies: parseTech(tech), category: f.category as Activity['category'], status: f.status as Activity['status'] }
-      if (initial) await update('activities', initial.id, data)
-      else await create('activities', { ...data, date: range[0] })
-      for (const date of extra) await create('activities', { ...data, date, images: [] })
+      const data = { ...rest, technologies: parseTech(tech), category: f.category as Activity['category'], status: f.status as Activity['status'] }
+      // satu rekaman per hari (laporan tetap per hari); seriesId hanya untuk menampilkan sebagai satu entri di tab Aktivitas
+      const sid = range.length > 1 ? (initial?.seriesId ?? newId()) : undefined
+      const slot = (date: string, i: number) => ({ ...data, date, seriesId: sid, images: i ? [] : images })
+      const old = [...(series ?? (initial ? [initial] : []))].sort((a, b) => a.date.localeCompare(b.date))
+      const spare = old.filter((a) => !range.includes(a.date)) // dipakai ulang agar id tetap bila tanggal digeser
+      for (const [i, d] of range.entries()) {
+        const cur = old.find((a) => a.date === d) ?? spare.shift()
+        if (cur) await update('activities', cur.id, slot(d, i))
+        else await create('activities', slot(d, i))
+      }
+      for (const a of spare) await remove('activities', a.id)
       onDone()
     } catch (e) { setErr(errMsg(e)); setBusy(false) }
   }
@@ -78,11 +86,12 @@ export function ActivityForm({ initial, defaultDate, quick, onDone }: { initial?
         <Field label="Status">{(id) => <Select id={id} value={f.status} onChange={(v) => set('status', v)} options={ACTIVITY_STATUSES} />}</Field>
       </div>
       <div className="space-y-2">
-        <Field label="Sampai tanggal" hint={initial ? 'Opsional. Isi untuk menyalin aktivitas ini ke hari-hari berikutnya; entri ini tetap, hari lain dibuat sebagai entri baru.' : 'Opsional. Isi untuk aktivitas sama selama beberapa hari; dibuat satu entri per hari.'}>{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
+        <Field label="Sampai tanggal" hint="Opsional. Isi untuk aktivitas sama selama beberapa hari. Tampil sebagai satu entri di tab Aktivitas, tetap dihitung per hari di laporan.">{(id) => <input id={id} type="date" className="input" min={f.date} value={until} onChange={(e) => setUntil(e.target.value)} />}</Field>
         {until && (
           <>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipWeekend} onChange={(e) => setSkipWeekend(e.target.checked)} />Lewati Sabtu & Minggu</label>
-            {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada entri {initial ? 'ini' : 'hari pertama'}.</p>}
+            {series && series.length > 1 && <p className="muted text-xs">Mengubah rentang menambah atau menghapus hari di ujungnya. Semua hari ikut berubah sesuai isian form ini.</p>}
+            {images.length > 0 && <p className="muted text-xs">Foto hanya dilampirkan pada hari pertama.</p>}
           </>
         )}
       </div>

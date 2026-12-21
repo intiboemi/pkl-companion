@@ -8,28 +8,35 @@ import { Badge, Empty, Loading, Modal, PageHead, Text, errMsg, useConfirm } from
 import { FilterBar } from '../../components/FilterBar'
 import { useLive, useSettings } from '../../hooks'
 import { emptyFilters, filterActivities, type Filters } from '../../lib/filter'
-import { fmt, fmtID, fmtLong, today } from '../../lib/weeks'
+import { fmt, fmtID, fmtLong, fmtRange, today } from '../../lib/weeks'
 import { t } from '../../lib/labels'
 import { ActivityForm } from './ActivityForm'
 
-type Editing = { a?: Activity; date?: string } | null
+type Editing = { a?: Activity; series?: Activity[]; date?: string } | null
 
-function Item({ a, onEdit }: { a: Activity; onEdit: () => void }) {
+/** Satu tampilan = satu aktivitas, atau beberapa hari berurutan dengan seriesId sama. Data tetap satu rekaman per hari. */
+type Entry = { a: Activity; days: Activity[] }
+
+function Item({ a, days, onEdit }: Entry & { onEdit: () => void }) {
   const [confirm, node] = useConfirm()
   const [err, setErr] = useState('')
   const [zoom, setZoom] = useState('')
-  const del = async () => { if (await confirm(`Hapus aktivitas "${a.title}"?`, 'Hapus')) remove('activities', a.id).catch((e) => setErr(errMsg(e))) }
+  const multi = days.length > 1
+  const del = async () => {
+    const msg = multi ? `Hapus aktivitas "${a.title}" (${days.length} hari)?` : `Hapus aktivitas "${a.title}"?`
+    if (await confirm(msg, 'Hapus')) Promise.all(days.map((d) => remove('activities', d.id))).catch((e) => setErr(errMsg(e)))
+  }
   const dup = () => duplicate('activities', a.id).catch((e) => setErr(errMsg(e)))
   return (
     <li className="card space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="break-words font-medium">{a.title}</p>
-          <p className="muted text-xs">{fmtID(a.date)}{a.startTime && ` · ${a.startTime}${a.endTime ? '–' + a.endTime : ''}`}</p>
+          <p className="muted text-xs">{multi ? fmtRange(days[0].date, days[days.length - 1].date) : fmtID(a.date)}{a.startTime && ` · ${a.startTime}${a.endTime ? '–' + a.endTime : ''}`}</p>
         </div>
         <div className="flex shrink-0 gap-1">
           <button className="btn-ghost !min-h-9 !px-2" aria-label={`Edit ${a.title}`} onClick={onEdit}><Pencil size={16} /></button>
-          <button className="btn-ghost !min-h-9 !px-2" aria-label={`Duplikat ${a.title}`} onClick={dup}><Copy size={16} /></button>
+          {!multi && <button className="btn-ghost !min-h-9 !px-2" aria-label={`Duplikat ${a.title}`} onClick={dup}><Copy size={16} /></button>}
           <button className="btn-ghost !min-h-9 !px-2" aria-label={`Hapus ${a.title}`} onClick={del}><Trash2 size={16} /></button>
         </div>
       </div>
@@ -93,10 +100,25 @@ export function ActivitiesPage() {
   const weeks = settings?.weeks ?? []
   const tech = useMemo(() => [...new Set((all ?? []).flatMap((a) => a.technologies))].sort(), [all])
   const list = useMemo(() => filterActivities(all ?? [], f, weeks), [all, f, weeks])
+  const series = useMemo(() => {
+    const m = new Map<string, Activity[]>()
+    for (const a of all ?? []) if (a.seriesId) m.set(a.seriesId, [...(m.get(a.seriesId) ?? []), a])
+    m.forEach((v) => v.sort((a, b) => a.date.localeCompare(b.date)))
+    return m
+  }, [all])
   if (!all || !settings) return <Loading />
 
   const shown = view === 'cal' ? list.filter((a) => a.date === sel) : list
-  const groups = [...new Set(shown.map((a) => a.date))]
+  const seen = new Set<string>()
+  const entries: (Entry & { at: string })[] = []
+  for (const a of shown) {
+    const key = a.seriesId ?? a.id
+    if (seen.has(key)) continue
+    seen.add(key)
+    const days = a.seriesId ? series.get(a.seriesId)! : [a]
+    entries.push({ a: days[0], days, at: view === 'cal' ? sel : days[0].date })
+  }
+  const groups = [...new Set(entries.map((e) => e.at))].sort().reverse()
   return (
     <>
       <PageHead title="Jurnal Aktivitas">
@@ -117,7 +139,7 @@ export function ActivitiesPage() {
           ) : groups.map((d) => (
             <section key={d}>
               {view === 'list' && <h2 className="muted mb-2 text-sm font-semibold">{fmtLong(d)}</h2>}
-              <ul className="space-y-2">{shown.filter((a) => a.date === d).map((a) => <Item key={a.id} a={a} onEdit={() => setEditing({ a })} />)}</ul>
+              <ul className="space-y-2">{entries.filter((e) => e.at === d).map((e) => <Item key={e.a.id} a={e.a} days={e.days} onEdit={() => setEditing({ a: e.a, series: e.days })} />)}</ul>
             </section>
           ))}
           <p className="muted text-xs">{list.length} dari {all.length} aktivitas{f.status || f.category ? ` · filter: ${[f.status && t(f.status), f.category && t(f.category)].filter(Boolean).join(', ')}` : ''}</p>
@@ -125,7 +147,7 @@ export function ActivitiesPage() {
       </div>
       {editing && (
         <Modal title={editing.a ? 'Edit aktivitas' : 'Tambah aktivitas'} onClose={() => setEditing(null)} wide>
-          <ActivityForm initial={editing.a} defaultDate={editing.date} onDone={() => setEditing(null)} />
+          <ActivityForm initial={editing.a} series={editing.series} defaultDate={editing.date} onDone={() => setEditing(null)} />
         </Modal>
       )}
     </>

@@ -3,7 +3,15 @@ import type { Activity, LearningEntry, Task } from '../db/models'
 import { toCsv } from '../lib/csv'
 import { emptyFilters, filterActivities, filterTasks } from '../lib/filter'
 import { dashboardStats, draftReview, taskProgress, weeklyCounts } from '../lib/stats'
-import { generateWeeks } from '../lib/weeks'
+import { fmtRange, generateWeeks } from '../lib/weeks'
+
+describe('fmtRange', () => {
+  it('formats multi-day ranges', () => {
+    expect(fmtRange('2026-08-12', '2026-08-13')).toBe('Rabu - Kamis, 12 - 13 Agt 2026')
+    expect(fmtRange('2026-08-28', '2026-09-02')).toBe('Jumat - Rabu, 28 Agt - 2 Sep 2026')
+    expect(fmtRange('2026-12-30', '2027-01-04')).toBe('Rabu - Senin, 30 Des 2026 - 4 Jan 2027')
+  })
+})
 
 const base = { id: crypto.randomUUID(), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', deletedAt: null, schemaVersion: 1 as const }
 const A = (o: Partial<Activity>): Activity => ({ ...base, id: crypto.randomUUID(), date: '2026-01-05', title: 'a', description: '', category: 'Development', startTime: '', endTime: '', technologies: [], images: [], result: '', problems: '', solutions: '', status: 'Completed', ...o })

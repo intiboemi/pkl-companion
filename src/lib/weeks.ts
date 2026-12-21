@@ -6,6 +6,15 @@ export const fmt = (d: Date) => format(d, 'yyyy-MM-dd')
 export const fmtID = (s: string) => (s ? format(parseISO(s), 'd MMM yyyy', { locale: idLocale }) : '-')
 export const fmtLong = (s: string) => format(parseISO(s), 'EEEE, d MMM yyyy', { locale: idLocale })
 
+/** "Rabu - Kamis, 15 - 16 Agu 2026" */
+export function fmtRange(a: string, b: string): string {
+  if (a === b) return fmtLong(a)
+  const [x, y] = [parseISO(a), parseISO(b)]
+  const f = (d: Date, p: string) => format(d, p, { locale: idLocale })
+  const dates = f(x, 'yyyy-MM') === f(y, 'yyyy-MM') ? `${f(x, 'd')} - ${f(y, 'd MMM yyyy')}` : f(x, 'yyyy') === f(y, 'yyyy') ? `${f(x, 'd MMM')} - ${f(y, 'd MMM yyyy')}` : `${fmtID(a)} - ${fmtID(b)}`
+  return `${f(x, 'EEEE')} - ${f(y, 'EEEE')}, ${dates}`
+}
+
 /** Today as yyyy-MM-dd in the given IANA timezone. */
 export function today(tz = 'Asia/Jakarta'): string {
   try {

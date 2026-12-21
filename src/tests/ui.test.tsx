@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db/db'
@@ -40,6 +40,34 @@ describe('activity CRUD via UI', () => {
     await user.click(await screen.findByRole('button', { name: 'Hapus' }))
     await waitFor(async () => expect((await db.activities.filter((a) => !a.deletedAt).count())).toBe(1))
     expect(await db.deletion_tombstones.count()).toBe(1)
+  })
+
+  it('multi-day: one record per day sharing seriesId; edit range adds/removes days; list shows one entry', async () => {
+    await saveSettings({ setupDone: true })
+    const user = userEvent.setup()
+    const { unmount } = render(<ActivityForm onDone={() => {}} />)
+    await user.type(screen.getByLabelText(/judul aktivitas/i), 'Maintenance')
+    fireEvent.change(screen.getByLabelText('Tanggal *'), { target: { value: '2026-08-12' } })
+    fireEvent.change(screen.getByLabelText(/sampai tanggal/i), { target: { value: '2026-08-13' } })
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(async () => expect(await db.activities.count()).toBe(2))
+    const rows = await db.activities.toArray()
+    expect(new Set(rows.map((r) => r.seriesId)).size).toBe(1)
+    expect(rows[0].seriesId).toBeTruthy()
+    expect(rows.map((r) => r.date).sort()).toEqual(['2026-08-12', '2026-08-13'])
+    unmount()
+
+    window.location.hash = '#/aktivitas'
+    render(<App />)
+    expect(await screen.findByText(/Rabu - Kamis, 12 - 13 Agt 2026/)).toBeInTheDocument()
+    expect(screen.getAllByText('Maintenance')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: /edit maintenance/i }))
+    const dlg = within(await screen.findByRole('dialog'))
+    fireEvent.change(dlg.getByLabelText(/sampai tanggal/i), { target: { value: '2026-08-14' } })
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }))
+    await waitFor(async () => expect((await db.activities.filter((a) => !a.deletedAt).count())).toBe(3))
+    expect(await screen.findByText(/Rabu - Jumat, 12 - 14 Agt 2026/)).toBeInTheDocument()
   })
 
   it('rejects end time before start time', async () => {
